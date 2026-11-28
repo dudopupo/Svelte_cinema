@@ -7,8 +7,10 @@ import { defineConfig } from 'vite';
 // Base path for GitHub Pages project sites (e.g. `https://user.github.io/repo/`).
 // Set via `BASE_PATH=/repo/` at build time. Leave empty for user pages or a custom
 // domain served from the root.
+// SvelteKit `paths.base` must be empty or a root-relative path that starts with
+// `/` but does NOT end with `/` (e.g. `/Svelte_cinema`).
 const rawBase = (process.env.BASE_PATH ?? '').replace(/^\/+|\/+$/g, '');
-const base: '' | `/${string}` = rawBase ? (`/${rawBase}/` as `/${string}`) : '';
+const base: '' | `/${string}` = rawBase ? (`/${rawBase}` as `/${string}`) : '';
 
 export default defineConfig({
 	plugins: [
