@@ -1,12 +1,4 @@
-import { getFilms } from '$lib/api/cinema';
 import type { PageLoad } from './$types';
+import { loadCatalogPage } from '$lib/modules/Films';
 
-export const load: PageLoad = async ({ fetch }) => {
-	try {
-		const response = await getFilms(fetch);
-		return { films: response.films, loadFailed: false };
-	} catch (error) {
-		console.error('[catalog] failed to load films', error);
-		return { films: [], loadFailed: true };
-	}
-};
+export const load: PageLoad = async ({ fetch }) => loadCatalogPage(fetch);

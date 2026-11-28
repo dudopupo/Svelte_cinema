@@ -2,12 +2,12 @@
 	import { onMount } from 'svelte';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
-	import { theme } from '$lib/stores/theme.svelte';
+	import { theme } from '$lib/modules/Ui';
 	import { m } from '$lib/paraglide/messages';
-	import { cn } from '$lib/utils.js';
-	import SiteHeader from '$lib/components/cinema/layout/site-header.svelte';
-	import MobileHeader from '$lib/components/cinema/layout/mobile-header.svelte';
-	import TabBar from '$lib/components/cinema/layout/tab-bar.svelte';
+	import { cn } from '$lib/common/cn';
+	import SiteHeader from './_components/layout/site-header.svelte';
+	import MobileHeader from './_components/layout/mobile-header.svelte';
+	import TabBar from './_components/layout/tab-bar.svelte';
 	import './layout.css';
 
 	let { data, children }: LayoutProps = $props();

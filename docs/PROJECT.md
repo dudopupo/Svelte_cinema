@@ -61,7 +61,7 @@
 | Шрифт                 | `@fontsource/nunito` (self-host, вариативный)                                   |
 | Тесты                 | `vitest` + `@testing-library/svelte` + jsdom                                    |
 | Git-хуки              | `husky` + `lint-staged`                                                         |
-| Деплой                | `@sveltejs/adapter-node` + Docker (см. раздел 14)                               |
+| Деплой                | `@sveltejs/adapter-static` + GitHub Pages (см. раздел 14)                       |
 | (опц.) Валидация форм | `zod`                                                                           |
 
 > Тесты пишем **только для наших компонентов и логики**, не для сторонних (shadcn/bits-ui).
@@ -173,11 +173,11 @@ Progress-Scrubber, Toast, Typography, Icon Wrapper.
 
 ## 6. API
 
-Приложение целиком работает на **реальном API буткемпа** (`https://juniorsbootcamp.ru/api/v1`) — и аккаунт, и кинотеатр. Браузер ходит только на свой origin (`/api/*`), сервер проксирует запросы к реальному API (обход CORS и third-party cookie).
+Приложение целиком работает на **реальном API буткемпа** (`https://juniorsbootcamp.ru/api/v1`) — и аккаунт, и кинотеатр. Это статический SPA: браузер обращается к API напрямую, без серверного прокси.
 
-### 6.1. Реальный API (проксируется)
+### 6.1. Реальный API
 
-Базовый хост: `https://juniorsbootcamp.ru`; префикс `/api/v1` добавляет `backendUrl` из `src/lib/server/backend.ts`. Заголовок `x-application: web`. Авторизация — JWT (`Authorization: Bearer <token>`); приложение хранит его в httpOnly-cookie `session_token`.
+Базовый хост: `https://juniorsbootcamp.ru` (`BACKEND_ORIGIN` из `src/lib/common/api/config.ts`); префикс `/api/v1` и заголовки собирает типизированный клиент `src/lib/common/api/client.ts`. Заголовок `x-application: web`. Авторизация — JWT (`Authorization: Bearer <token>`); токен хранится в `localStorage` (`src/lib/common/api/token.ts`).
 
 | Метод | Путь             | Назначение                                               |
 | ----- | ---------------- | -------------------------------------------------------- |
@@ -186,13 +186,13 @@ Progress-Scrubber, Toast, Typography, Icon Wrapper.
 | GET   | `/users/session` | профиль текущего пользователя (`{ success, user }`)      |
 | PATCH | `/users/profile` | обновление профиля `{ profile: {…}, phone }`             |
 
-> Выхода (`sign-out`) у этого API нет: JWT без срока действия, выход = удаление cookie на клиенте. Служебная страница `GET /api/v1/otps` показывает сгенерированные OTP-коды (SMS не отправляется, код вводится вручную); в приложении она проксируется как `/api/otps` (только в dev).
+> Выхода (`sign-out`) у этого API нет: JWT без срока действия, выход = удаление токена из `localStorage`. Служебная страница `GET /api/v1/otps` показывает сгенерированные OTP-коды (SMS не отправляется, код вводится вручную); на странице входа ссылка на неё видна всегда.
 
-**Схема авторизации:** OTP → sign-in → сервер приложения сохраняет JWT в httpOnly-cookie `session_token` и проксирует запросы. `hooks.server.ts` через `GET /users/session` наполняет `locals.user`.
+**Схема авторизации:** OTP → sign-in → токен в `localStorage` → запросы с `Authorization: Bearer`. `+layout.ts` при старте вызывает `GET /users/session` и отдаёт пользователя в `data.user`.
 
 ### 6.2. Cinema API (реальный бэкенд)
 
-Эндпоинты `src/routes/api/cinema/.../+server.ts` проксируют `https://juniorsbootcamp.ru/api/v1/cinema/*`. Формат ответа — плоский `{ success, ...данные }`.
+Клиентские вызовы инкапсулированы в `src/lib/modules/*/api/*` и идут напрямую на `https://juniorsbootcamp.ru/api/v1/cinema/*`. Формат ответа — плоский `{ success, ...данные }`.
 
 | #   | Метод | Путь                                | Описание                                      | Auth   |
 | --- | ----- | ----------------------------------- | --------------------------------------------- | ------ |
@@ -206,15 +206,15 @@ Progress-Scrubber, Toast, Typography, Icon Wrapper.
 Особенности реального бэкенда:
 
 - Купленные места помечаются `paid` и хранятся на сервере (переживают рестарт приложения).
-- Оплата принимает сеанс как `{ date, time }` (без `hall`) — прокси отбрасывает `hall`.
+- Оплата принимает сеанс как `{ date, time }` (без `hall`) — `createCinemaPayment` отбрасывает `hall` перед отправкой.
 - Отмена заказа **не освобождает места** (поведение эталона).
 - В билетах нет названия зала (`seance: { date, time }`) — карточка билета скрывает строку «Зал», когда его нет.
-- Постеры/фото — относительные `/static/images/...`, резолвятся на `https://juniorsbootcamp.ru/api/...` (`$lib/api/assets.ts`).
+- Постеры/фото — относительные `/static/images/...`, резолвятся на `https://juniorsbootcamp.ru/api/...` (`$lib/modules/Films/api/assets.ts`).
 
-### 6.3. Прокси
+### 6.3. Сетевой слой
 
-- Реальный API — только через серверный прокси: `src/routes/api/backend/[...path]/+server.ts` (общий) и тонкие хэндлеры `src/routes/api/auth/*` и `src/routes/api/cinema/*`.
-- Слой `$lib/api` инкапсулирует все сетевые вызовы; компоненты работают через него.
+- Статический SPA не имеет серверных роутов: браузер вызывает реальный API напрямую (нужен CORS на бэкенде).
+- Сетевые вызовы инкапсулированы в модулях (`api/` внутри модуля); наружу модуль отдаёт только `index.ts`.
 
 ---
 
@@ -361,46 +361,41 @@ interface CinemaOrdersResponse extends BaseResponse {
 
 ### 8.1. Структура
 
+Структура следует FEOD (`feod.profile.md`): `routes` — слой app, домен живёт в
+модулях с публичным API (`index.ts`).
+
 ```
 src/
-  routes/
+  routes/                      # app: роутер, layout, клиентские загрузчики
     layout.css                 # Tailwind entry: токены (CSS vars) + @theme
-    +layout.svelte / +layout.server.ts
-    +page.svelte / +page.server.ts          # каталог
-    film/[id]/+page.svelte / +page.server.ts
-    buy/+page.svelte                        # шаги бронирования
-    auth/+page.svelte
-    tickets/+page.svelte / +page.server.ts
-    profile/+page.svelte / +page.server.ts
-    api/
-      backend/[...path]/+server.ts          # прокси реального API
-      auth/{otp,sign-in,sign-out,me}/+server.ts
-      cinema/films/+server.ts
-      cinema/film/[id]/+server.ts
-      cinema/film/[id]/schedule/+server.ts
-      cinema/payment/+server.ts
-      cinema/orders/+server.ts
-      cinema/orders/cancel/+server.ts
-  hooks.server.ts              # paraglide + сессия → locals.user
+    +layout.svelte / +layout.ts
+    +error.svelte
+    +page.svelte / +page.ts                 # каталог
+    film/[id]/+page.svelte / +page.ts
+    buy/+page.svelte / +page.ts             # шаги бронирования
+    auth/+page.svelte / +page.ts
+    tickets/+page.svelte / +page.ts
+    profile/+page.svelte / +page.ts
+    _components/layout/        # SiteHeader, MobileHeader, TabBar
   hooks.ts                     # paraglide reroute
+  app.d.ts                     # глобальные типы Locals / PageData / PageState
   lib/
-    api/
-      client.ts                # типизированный fetch + обработка { success, reason }
-      types.ts                 # DTO/модели API
-      cinema.ts                # вызовы /api/cinema/*
-      account.ts               # auth/profile
-    server/
-      backend.ts               # прокси реального API, базовый URL /api/v1
-      session.ts               # профиль сессии (GET /users/session)
-      guards.ts                # guard авторизации
-    components/
-      ui/                      # shadcn-svelte + самописные примитивы
-      cinema/                  # фичевые: FilmCard, FilmGrid, Header, TabBar,
-                               #   ScheduleSelector, SeatMap, BookingSteps, TicketCard…
-    stores/
-      booking.svelte.ts        # runes-стейт бронирования
-      theme.svelte.ts          # тема
-    utils/                     # cn, formatDate, formatGenres, money
+    pages/
+      error-page.svelte        # общая страница ошибки (404 / generic)
+    modules/
+      Auth/                    # OTP, вход, сессия, guard
+        api/ components/ pages/ utils/ guards.ts load.ts types.ts
+        index.ts
+      Profile/                 # профиль и форма редактирования
+      Films/                   # каталог, карточка фильма, расписание
+      Booking/                 # шаги бронирования, store, оплата
+      Tickets/                 # заказы и билеты
+      Ui/                      # shadcn-svelte, Logo, ThemeToggle, тема
+    common/
+      api/client.ts            # типизированный fetch + обработка { success, reason }
+      api/config.ts            # BACKEND_ORIGIN
+      api/token.ts             # JWT в localStorage
+      format/ validation/ url/ cn.ts
     paraglide/                 # сгенерировано
 messages/
   ru.json / en.json            # исходники Paraglide (вне src)
@@ -408,18 +403,18 @@ messages/
 
 ### 8.2. Слои
 
-- **UI** (`components/ui`, `components/cinema`) — презентация, без сетевой логики.
-- **Feature/route** — SvelteKit `load` + runes, связывают данные и UI.
-- **API-client** (`$lib/api`) — единственная точка сетевых вызовов, типы ответов.
-- **Server** (`routes/api`, `lib/server`) — прокси реального API и мок cinema.
-- Границы: компоненты не знают, мок это или реальный бэкенд — работают через `$lib/api`.
+- **app** (`src/routes`) — SvelteKit-роутер, layout, тонкие `+page.svelte` / `+page.ts` и клиентские загрузчики.
+- **pages** (`src/lib/pages`, `modules/*/pages`) — тонкие страницы: собирают доменные компоненты.
+- **modules** (`src/lib/modules/*`) — бизнес-логика, API, store, типы и UI фичи; публичный API только через `index.ts`.
+- **common** (`src/lib/common`) — небольшие переиспользуемые сущности: API-клиент, конфигурация, хранение токена, форматирование, валидация, `cn`.
+- Границы: модули не импортируют внутренности друг друга; страницы и app работают только через публичные API модулей.
 
 ### 8.3. Данные и состояние
 
-- SSR-загрузка каталога/фильма/расписания через `+page.server.ts` (`load`) → быстрый первый рендер.
-- Авторизация: `hooks.server.ts` читает `session_token`, тянет профиль → `locals.user`; защищённые роуты проверяют `locals.user`.
-- Бронирование: `booking.svelte.ts` (runes) хранит выбранный фильм/сеанс/места/контакты; шаг — в URL (`?step=`), чтобы работали back/refresh.
-- Тема: `theme.svelte.ts` + `data-theme` на `<html>`, persist в `localStorage`.
+- Весь SPA работает с `ssr = false`: каталог/фильм/расписание загружаются в браузере через `+page.ts` и функции `load*Page` из модулей.
+- Авторизация: `modules/Auth` хранит JWT в `localStorage`; `+layout.ts` через `GET /users/session` отдаёт `data.user`, защищённые роуты проверяют его guard-функцией.
+- Бронирование: `modules/Booking/store/booking.svelte.ts` (runes) хранит выбранный фильм/сеанс/места/контакты; шаг — в URL (`?step=`), чтобы работали back/refresh.
+- Тема: `modules/Ui/theme.svelte.ts` + `data-theme` на `<html>`, persist в `localStorage`.
 
 ---
 
@@ -452,8 +447,8 @@ messages/
 - [x] Инициализировать `shadcn-svelte` (`npx shadcn-svelte init`: bits-ui, tailwind-merge, clsx, CVA, tw-animate-css).
 - [x] Лэйаут-каркас: Header (desktop) / TabBar (mobile), контейнеры, адаптив.
 - [x] i18n: Paraglide, `baseLocale: ru`, `m.*()`.
-- [x] Прокси cinema к реальному API (`/api/v1/cinema/*`).
-- [x] Прокси реального API + auth-хэндлеры + `locals.user`.
+- [x] Клиент cinema к реальному API (`/api/v1/cinema/*`).
+- [x] Клиент реального API + auth-запросы + `data.user` из `+layout.ts`.
 - [x] Инструменты: vitest, husky + lint-staged.
 - [x] `svelte-check`/lint/prettier зелёные.
 
@@ -475,8 +470,8 @@ messages/
 
 ### M3 — Аккаунт и билеты (Senior)
 
-- [x] `/auth`: телефон → OTP (`/otps/otp`, `/auth/sign-in`, код с `/api/otps` в dev).
-- [x] Сессия: cookie `session_token`, `locals.user`, guard-роуты.
+- [x] `/auth`: телефон → OTP (`/auth/otp`, `/users/signin`, код со служебной страницы бэкенда).
+- [x] Сессия: JWT в `localStorage`, `data.user`, guard-роуты.
 - [x] `/profile`: просмотр/редактирование (`PATCH /users/profile`), выход.
 - [x] `/tickets`: вкладки «Билеты» / «История покупки билетов», статусы, отмена (`PUT /orders/cancel`, освобождение мест).
 - [x] Отображение авторизации в Header/TabBar.
@@ -486,7 +481,7 @@ messages/
 - [x] Все экраны реализованы адаптивно (Desktop + Mobile, Light + Dark); desktop-версии в обеих темах проверены вживую. Figma-файла в репозитории нет — попиксельная сверка не выполнялась.
 - [x] Пустые состояния, ошибки API (`{ success: false, reason }`), загрузки/скелетоны.
 - [x] Доступность (фокус, клавиатура, aria), контраст — Lighthouse Accessibility 100 на каталоге, фильме, авторизации, билетах, профиле, выборе места и 404.
-- [x] Полный прогон тестов (23 файла / 104 теста), `check`, lint.
+- [x] Полный прогон тестов (24 файла / 92 теста), `check`, lint.
 
 ---
 
@@ -503,42 +498,49 @@ messages/
 
 ## 13. Риски и краевые случаи
 
-| Риск                                                              | Решение                                               |
-| ----------------------------------------------------------------- | ----------------------------------------------------- |
-| CORS/third-party cookie при обращении к реальному API из браузера | серверный прокси + httpOnly-cookie на своём домене    |
-| OTP без SMS                                                       | код берём со служебной страницы `GET /api/otps` (dev) |
-| В сиде нет расписаний у 11–18                                     | реальный бэкенд отдаёт расписания всем 18 фильмам     |
-| Эталон не освобождает места после отмены                          | принимаем поведение эталона (места остаются занятыми) |
-| Дубли/некорректные места (blocked, границы)                       | валидирует реальный бэкенд (400 + reason)             |
-| Зависимость от доступности внешнего API                           | серверный прокси + кэш профиля + обработка `502`      |
-| Расхождения дизайна Figma и референса `cinema/1`                  | визуал — строго Figma, поведение — референс           |
-| Большой ответ расписания (полные сетки залов)                     | кэширование на клиенте + нормализация                 |
+| Риск                                             | Решение                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| CORS при обращении к реальному API из браузера   | прямой вызов + JWT в `localStorage`, CORS настроен на бэкенде |
+| OTP без SMS                                      | код берём со служебной страницы `GET /api/v1/otps`            |
+| В сиде нет расписаний у 11–18                    | реальный бэкенд отдаёт расписания всем 18 фильмам             |
+| Эталон не освобождает места после отмены         | принимаем поведение эталона (места остаются занятыми)         |
+| Дубли/некорректные места (blocked, границы)      | валидирует реальный бэкенд (400 + reason)                     |
+| Зависимость от доступности внешнего API          | обработка ошибок + пустые состояния на клиенте                |
+| Расхождения дизайна Figma и референса `cinema/1` | визуал — строго Figma, поведение — референс                   |
+| Большой ответ расписания (полные сетки залов)    | кэширование на клиенте + нормализация                         |
 
 ---
 
 ## 14. Деплой
 
-Сайт нельзя отдать статикой: есть SSR, серверные API-роуты (`/api/*`), прокси
-авторизации и `httpOnly`-cookie. Используется `@sveltejs/adapter-node`; сборка
-складывается в `build/` и запускается `node build`.
+Сайт — полностью статический SPA: SSR отключён (`ssr = false`), серверных
+роутов и BFF нет. Используется `@sveltejs/adapter-static` с fallback
+`404.html`; сборка складывается в `build/`. `scripts/postbuild.mjs` копирует
+`404.html` в `index.html` и добавляет `.nojekyll` для GitHub Pages.
 
-| Переменная    | Назначение                                             | По умолчанию                 |
-| ------------- | ------------------------------------------------------ | ---------------------------- |
-| `ORIGIN`      | Публичный URL приложения (обязателен за reverse proxy) | —                            |
-| `BACKEND_URL` | База реального API аккаунта                            | `https://juniorsbootcamp.ru` |
-| `PORT`        | Порт прослушивания                                     | `3000`                       |
-| `HOST`        | Интерфейс прослушивания                                | `0.0.0.0` в Docker           |
+| Переменная  | Назначение                                            | По умолчанию |
+| ----------- | ----------------------------------------------------- | ------------ |
+| `BASE_PATH` | База пути для project site (например `Svelte_cinema`) | пусто        |
 
-Docker: `docker build -t svelte-cinema .`, затем `docker run` с `ORIGIN`.
-Compose: скопировать `.env.example` в `.env` и выполнить
-`docker compose up -d --build`. Подробности — в `README.md`.
+Для GitHub Pages project site сборка запускается с `BASE_PATH=/Svelte_cinema`
+(workflow вычисляет его из имени репозитория). Локально:
+
+```sh
+BASE_PATH=/Svelte_cinema npm run build
+```
+
+GitHub Actions (`.github/workflows/deploy.yml`) собирает ветку `spa`, загружает
+`build/` как Pages artifact и публикует сайт.
 
 Ограничения:
 
 - Заказы и занятые места хранятся на сервере буткемпа (общие для всех
   участников). Отмена заказа не возвращает место в продажу.
-- Эндпоинт `/api/otps` проксирует служебную страницу реального API и отдаёт
-  OTP-коды — для публичного демо его нужно закрыть или ограничить по IP.
+- Статический хостинг не может проксировать запросы: бэкенд должен разрешать
+  CORS для origin сайта.
+- Служебная страница OTP-кодов открыта на бэкенде
+  (`https://juniorsbootcamp.ru/api/v1/otps`), ссылка на неё есть на странице
+  входа всегда.
 
 ---
 

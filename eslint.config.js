@@ -10,6 +10,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
+	{ ignores: ['.agents/**'] },
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
@@ -35,7 +36,7 @@ export default defineConfig(
 	},
 	{
 		// shadcn-svelte components are generated code; keep our own lint rules out of them.
-		files: ['src/lib/components/ui/**'],
+		files: ['src/lib/modules/Ui/components/**'],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off'
 		}

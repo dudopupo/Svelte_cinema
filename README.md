@@ -37,61 +37,48 @@ To create a production version of your app:
 npm run build
 ```
 
-The project uses `@sveltejs/adapter-node`, so the build produces a standalone
-Node server in `build/`. You can preview it with:
+The project uses `@sveltejs/adapter-static` and builds a fully static SPA into
+`build/`. `scripts/postbuild.mjs` copies the SPA shell (`404.html`) to
+`index.html` and adds `.nojekyll` for GitHub Pages.
+
+For a GitHub Pages project site the app is served from a subpath, so pass the
+repository name as `BASE_PATH`:
 
 ```sh
-node build
+# bash
+BASE_PATH=/Svelte_cinema npm run build
 ```
 
-## Деплой (Docker / VPS)
+```powershell
+# PowerShell
+$env:BASE_PATH='/Svelte_cinema'; npm run build
+```
 
-Требуется Node.js 22+ либо Docker. Сайт нельзя разместить как статику: здесь
-SSR, серверные API-роуты, прокси авторизации и `httpOnly`-cookie.
-
-### Переменные окружения
-
-| Переменная    | Назначение                                        | По умолчанию                 |
-| ------------- | ------------------------------------------------- | ---------------------------- |
-| `ORIGIN`      | Публичный URL приложения (нужен за reverse proxy) | —                            |
-| `BACKEND_URL` | База реального API аккаунта                       | `https://juniorsbootcamp.ru` |
-| `PORT`        | Порт, который слушает `node build`                | `3000`                       |
-| `HOST`        | Интерфейс прослушивания                           | `0.0.0.0` (в Docker)         |
-| `APP_PORT`    | Только для Compose: внешний порт контейнера       | `3000`                       |
-
-Скопируйте `.env.example` в `.env` и укажите свой `ORIGIN`.
-
-### Docker
+Preview the production build with:
 
 ```sh
-docker build -t svelte-cinema .
-docker run -d --name svelte-cinema -p 3000:3000 \
-  -e ORIGIN=https://cinema.example.com \
-  svelte-cinema
+npm run preview
 ```
 
-### Docker Compose
+## Деплой (GitHub Pages)
 
-```sh
-cp .env.example .env   # укажите ORIGIN
-docker compose up -d --build
-```
+Ветка `spa` публикуется на GitHub Pages workflow-ом
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): база пути
+вычисляется из имени репозитория (`/Svelte_cinema`), сборка кладётся в `build/`
+и загружается как Pages artifact.
 
-### Без Docker
+Статический хостинг не умеет SSR и серверные роуты, поэтому:
 
-```sh
-npm ci
-npm run build
-ORIGIN=https://cinema.example.com node build
-```
-
-Для продакшена ставьте приложение за Nginx/Caddy с HTTPS и проксируйте на
-`127.0.0.1:3000`. В `ORIGIN` должен быть внешний HTTPS-адрес.
+- все данные загружаются в браузере через `+page.ts` (в приложении включён
+  `ssr = false`);
+- JWT хранится в `localStorage` и отправляется как `Authorization: Bearer`;
+- OTP-ссылка ведёт напрямую на служебную страницу бэкенда
+  `https://juniorsbootcamp.ru/api/v1/otps` и видна всегда.
 
 ### Важно для этого демо
 
 - Кинотеатр работает на реальном API буткемпа (`/api/v1/cinema/*`): заказы и
-  купленные места хранятся на сервере и переживают рестарт приложения.
+  купленные места хранятся на сервере.
 - Отмена заказа (как в эталоне) не освобождает места в расписании.
-- Эндпоинт `/api/otps` проксирует служебную страницу реального API и отдаёт
-  OTP-коды. Для публичного демо его стоит закрыть или ограничить по IP.
+- Служебная страница OTP-кодов открыта на бэкенде. Для публичного демо её стоит
+  закрыть или ограничить по IP.
