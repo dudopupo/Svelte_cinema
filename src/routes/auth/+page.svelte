@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { dev } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import type { ResolvedPathname } from '$app/types';
 	import { ApiError } from '$lib/api/client';
@@ -134,19 +133,17 @@
 			<p class="text-body-sm">{m['auth.otp.description']()}</p>
 			<AuthOtpForm {pending} {error} {seconds} onSubmit={handleOtp} onResend={handleResend} />
 
-			{#if dev}
-				<p class="text-caption text-muted-foreground">
-					{m['auth.otp.dev-hint']()}
-					<a
-						href="https://juniorsbootcamp.ru/api/v1/otps"
-						target="_blank"
-						rel="noreferrer"
-						class="font-medium text-foreground underline underline-offset-4"
-					>
-						juniorsbootcamp.ru/api/v1/otps
-					</a>
-				</p>
-			{/if}
+			<p class="text-caption text-muted-foreground">
+				{m['auth.otp.dev-hint']()}
+				<a
+					href="https://juniorsbootcamp.ru/api/v1/otps"
+					target="_blank"
+					rel="noreferrer"
+					class="font-medium text-foreground underline underline-offset-4"
+				>
+					juniorsbootcamp.ru/api/v1/otps
+				</a>
+			</p>
 		{/if}
 	</div>
 </div>
