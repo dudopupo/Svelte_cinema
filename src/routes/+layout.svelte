@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { asset } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	import { theme } from '$lib/stores/theme.svelte';
@@ -8,7 +9,6 @@
 	import SiteHeader from '$lib/components/cinema/layout/site-header.svelte';
 	import MobileHeader from '$lib/components/cinema/layout/mobile-header.svelte';
 	import TabBar from '$lib/components/cinema/layout/tab-bar.svelte';
-	import favicon from '$lib/assets/favicon.svg';
 	import './layout.css';
 
 	let { data, children }: LayoutProps = $props();
@@ -22,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={asset('/images/logo.png')} />
 	<meta name="description" content={m['app.description']()} />
 	<meta name="theme-color" content={theme.current === 'dark' ? '#0b0b0b' : '#fbfbfb'} />
 	<meta property="og:site_name" content={m['app.name']()} />
