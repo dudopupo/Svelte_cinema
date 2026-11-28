@@ -12,3 +12,6 @@ bun.lockb
 /src/lib/paraglide
 /.svelte-kit
 /build
+
+# Vendored agent skills
+/.agents/

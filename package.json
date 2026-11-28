@@ -65,5 +65,23 @@
 		"tailwind-merge": "^3.7.1",
 		"tailwind-variants": "^3.3.1",
 		"tw-animate-css": "^1.4.0"
+	},
+	"feod": {
+		"srcRoot": "src",
+		"aliasPrefix": "$lib",
+		"aliasRoot": "src/lib",
+		"layerDirs": {
+			"app": "routes",
+			"pages": "lib/pages",
+			"modules": "lib/modules",
+			"common": "lib/common",
+			"global": "lib/globals"
+		},
+		"modules": {
+			"publicEntries": [
+				"index.ts",
+				"index.server.ts"
+			]
+		}
 	}
 }
