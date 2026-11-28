@@ -60,12 +60,11 @@
 | UI-примитивы          | `shadcn-svelte` (поверх `bits-ui`), Tailwind-merge, clsx, CVA, `tw-animate-css` |
 | Шрифт                 | `@fontsource/nunito` (self-host, вариативный)                                   |
 | Тесты                 | `vitest` + `@testing-library/svelte` + jsdom                                    |
-| Документация UI       | Storybook (`@storybook/svelte` + Svelte CSF)                                    |
 | Git-хуки              | `husky` + `lint-staged`                                                         |
 | Деплой                | `@sveltejs/adapter-node` + Docker (см. раздел 14)                               |
 | (опц.) Валидация форм | `zod`                                                                           |
 
-> Storybook и тесты пишем **только для наших компонентов и логики**, не для сторонних (shadcn/bits-ui).
+> Тесты пишем **только для наших компонентов и логики**, не для сторонних (shadcn/bits-ui).
 
 ---
 
@@ -436,7 +435,6 @@ messages/
 ## 10. Тесты и качество
 
 - **Unit/компонентные** (`vitest` + `@testing-library/svelte`): сторы, утилиты (форматирование, суммы), мок-логика (расписание, оплата, отмена), ключевые наши компоненты (SeatMap, ScheduleSelector, формы).
-- **Storybook**: только наши компоненты/композиции (shadcn-примитивы не документируем). Истории: Button/Badge/Card/FilmCard/SeatMap/ScheduleSelector/BookingSteps.
 - E2E (Playwright) — **пока не добавляем**, заложено в будущее.
 - `husky` + `lint-staged`: pre-commit — prettier/eslint; pre-push — `svelte-check` + `vitest run`.
 - Обязательный `npm run check` перед PR.
@@ -456,7 +454,7 @@ messages/
 - [x] i18n: Paraglide, `baseLocale: ru`, `m.*()`.
 - [x] Прокси cinema к реальному API (`/api/v1/cinema/*`).
 - [x] Прокси реального API + auth-хэндлеры + `locals.user`.
-- [x] Инструменты: vitest, Storybook, husky + lint-staged.
+- [x] Инструменты: vitest, husky + lint-staged.
 - [x] `svelte-check`/lint/prettier зелёные.
 
 ### M1 — Каталог и фильм (Junior)
@@ -465,7 +463,7 @@ messages/
 - [x] `/film/[id]`: данные фильма, рейтинг, жанры, актёры/режиссёр.
 - [x] `ScheduleSelector`: даты → сеансы по залам/времени (данные из `/schedule`).
 - [x] Адаптив desktop/mobile, обе темы.
-- [x] Storybook + тесты для FilmCard/ScheduleSelector.
+- [x] Тесты для FilmCard/ScheduleSelector.
 
 ### M2 — Бронирование и оплата (Middle)
 
@@ -488,7 +486,7 @@ messages/
 - [x] Все экраны реализованы адаптивно (Desktop + Mobile, Light + Dark); desktop-версии в обеих темах проверены вживую. Figma-файла в репозитории нет — попиксельная сверка не выполнялась.
 - [x] Пустые состояния, ошибки API (`{ success: false, reason }`), загрузки/скелетоны.
 - [x] Доступность (фокус, клавиатура, aria), контраст — Lighthouse Accessibility 100 на каталоге, фильме, авторизации, билетах, профиле, выборе места и 404.
-- [x] Полный прогон тестов (23 файла / 104 теста), Storybook, `check`, lint.
+- [x] Полный прогон тестов (23 файла / 104 теста), `check`, lint.
 
 ---
 
@@ -498,7 +496,7 @@ messages/
 - Каталог, фильм, бронирование, оплата, билеты, профиль — по Figma, адаптив + обе темы.
 - Покупка и отмена билета корректно отражаются в расписании и `/tickets`.
 - Ошибки контракта (`{ success: false, reason }`) отображаются пользователю.
-- `npm run check`, lint, prettier — без ошибок; тесты и Storybook собираются; husky работает.
+- `npm run check`, lint, prettier — без ошибок; тесты собираются; husky работает.
 - i18n: все строки через `m.*()`; локаль `ru`.
 
 ---
