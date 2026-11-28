@@ -1,8 +1,14 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import tailwindcss from '@tailwindcss/vite';
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+
+// Base path for GitHub Pages project sites (e.g. `https://user.github.io/repo/`).
+// Set via `BASE_PATH=/repo/` at build time. Leave empty for user pages or a custom
+// domain served from the root.
+const rawBase = (process.env.BASE_PATH ?? '').replace(/^\/+|\/+$/g, '');
+const base: '' | `/${string}` = rawBase ? (`/${rawBase}/` as `/${string}`) : '';
 
 export default defineConfig({
 	plugins: [
@@ -14,9 +20,11 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// adapter-node builds a standalone server for Docker/VPS deployments.
-			// In production behind a reverse proxy, set ORIGIN to the public URL.
-			adapter: adapter()
+			paths: base ? { base } : undefined,
+
+			// adapter-static emits a fully static SPA (see src/routes/+layout.ts `ssr = false`).
+			// `404.html` is the SPA fallback so GitHub Pages serves the app on any route.
+			adapter: adapter({ fallback: '404.html', strict: false })
 		}),
 
 		paraglideVitePlugin({

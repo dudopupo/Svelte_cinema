@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { getFilm, getFilmSchedule } from '$lib/api/cinema';
 import type { Film, FilmSchedule } from '$lib/api/types';
-import type { PageServerLoad } from './$types';
+import type { PageLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageLoad = async ({ params, fetch }) => {
 	let film: Film;
 
 	try {

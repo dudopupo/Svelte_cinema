@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { dev } from '$app/environment';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
 	import { ApiError } from '$lib/api/client';
 	import { requestOtp, signIn } from '$lib/api/account';
@@ -139,12 +138,12 @@
 				<p class="text-caption text-muted-foreground">
 					{m['auth.otp.dev-hint']()}
 					<a
-						href={resolve('/api/otps')}
+						href="https://juniorsbootcamp.ru/api/v1/otps"
 						target="_blank"
 						rel="noreferrer"
 						class="font-medium text-foreground underline underline-offset-4"
 					>
-						/api/otps
+						juniorsbootcamp.ru/api/v1/otps
 					</a>
 				</p>
 			{/if}

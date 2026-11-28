@@ -2,11 +2,11 @@ import { error, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { getFilm, getFilmSchedule } from '$lib/api/cinema';
 import type { Film, FilmSchedule } from '$lib/api/types';
-import { requireUser } from '$lib/server/guards';
+import { requireUser } from '$lib/client/guards';
 import { parseBookingStep } from '$lib/utils/booking';
-import type { PageServerLoad } from './$types';
+import type { PageLoad } from './$types';
 
-export const load: PageServerLoad = async ({ url, fetch, locals }) => {
+export const load: PageLoad = async ({ url, fetch, parent }) => {
 	const filmId = url.searchParams.get('filmId') ?? '';
 	const date = url.searchParams.get('date') ?? '';
 	const hallName = url.searchParams.get('hall') ?? '';
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ url, fetch, locals }) => {
 		throw redirect(307, resolve('/'));
 	}
 
-	const user = requireUser(locals.user, url);
+	const user = requireUser((await parent()).user, url);
 
 	let film: Film;
 	let schedules: FilmSchedule[];

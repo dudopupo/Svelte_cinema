@@ -1,4 +1,8 @@
+import { BACKEND_ORIGIN } from './assets';
+import { getToken } from '$lib/client/auth';
 import type { BaseResponse } from './types';
+
+export const API_BASE = `${BACKEND_ORIGIN}/api/v1`;
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -24,8 +28,12 @@ export async function request<T extends BaseResponse>(
 		headers.set('content-type', 'application/json');
 	}
 	headers.set('accept', 'application/json');
+	headers.set('x-application', 'web');
 
-	const response = await fetcher(path, { ...init, headers });
+	const token = getToken();
+	if (token) headers.set('authorization', `Bearer ${token}`);
+
+	const response = await fetcher(`${API_BASE}${path}`, { ...init, headers });
 	const data = (await response.json().catch(() => null)) as (T & BaseResponse) | null;
 
 	if (!response.ok || !data || data.success === false) {

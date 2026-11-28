@@ -7,7 +7,7 @@ export function authUrl(url: URL): string {
 	return `${resolve('/auth')}?redirectTo=${encodeURIComponent(redirectTo)}`;
 }
 
-/** Server-side guard for pages that require an authenticated profile. */
+/** Client-side guard for pages that require an authenticated profile. */
 export function requireUser(user: User | null | undefined, url: URL): User {
 	if (!user) throw redirect(307, authUrl(url));
 	return user;

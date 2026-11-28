@@ -1,11 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import { ApiError } from '$lib/api/client';
 import { getCinemaOrders } from '$lib/api/cinema';
-import { authUrl, requireUser } from '$lib/server/guards';
-import type { PageServerLoad } from './$types';
+import { authUrl, requireUser } from '$lib/client/guards';
+import type { PageLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url, fetch }) => {
-	requireUser(locals.user, url);
+export const load: PageLoad = async ({ parent, url, fetch }) => {
+	const { user } = await parent();
+	requireUser(user, url);
 
 	try {
 		const { orders } = await getCinemaOrders(fetch);

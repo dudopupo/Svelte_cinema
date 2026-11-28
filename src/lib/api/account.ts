@@ -1,40 +1,55 @@
-import { request, type Fetcher } from './client';
+import { ApiError, request, type Fetcher } from './client';
+import { clearToken, getToken, setToken } from '$lib/client/auth';
 import type {
 	AuthOtpResponse,
 	ProfileResponse,
 	SignInPayload,
 	SignInResponse,
-	UpdateProfilePayload
+	UpdateProfilePayload,
+	User
 } from './types';
 
 export function requestOtp(phone: string, fetcher?: Fetcher) {
 	return request<AuthOtpResponse>(
-		'/api/auth/otp',
+		'/auth/otp',
 		{ method: 'POST', body: JSON.stringify({ phone }) },
 		fetcher
 	);
 }
 
-export function signIn(payload: SignInPayload, fetcher?: Fetcher) {
-	return request<SignInResponse>(
-		'/api/auth/sign-in',
+export async function signIn(payload: SignInPayload, fetcher?: Fetcher) {
+	const response = await request<SignInResponse>(
+		'/users/signin',
 		{ method: 'POST', body: JSON.stringify(payload) },
 		fetcher
 	);
+
+	if (response.token) setToken(response.token);
+
+	return response;
 }
 
-export function signOut(fetcher?: Fetcher) {
-	return request<{ success: boolean }>('/api/auth/sign-out', { method: 'POST' }, fetcher);
+export function signOut() {
+	clearToken();
+	return { success: true };
 }
 
-export function getMe(fetcher?: Fetcher) {
-	return request<ProfileResponse>('/api/auth/me', { method: 'GET' }, fetcher);
+export async function getCurrentUser(fetcher?: Fetcher): Promise<User | null> {
+	if (!getToken()) return null;
+
+	try {
+		const response = await request<ProfileResponse>('/users/session', { method: 'GET' }, fetcher);
+		return response.user ?? null;
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 401) clearToken();
+		return null;
+	}
 }
 
-export function updateProfile(payload: UpdateProfilePayload, fetcher?: Fetcher) {
+export function updateProfile(payload: UpdateProfilePayload, phone: string, fetcher?: Fetcher) {
 	return request<ProfileResponse>(
-		'/api/auth/me',
-		{ method: 'PATCH', body: JSON.stringify(payload) },
+		'/users/profile',
+		{ method: 'PATCH', body: JSON.stringify({ profile: payload, phone }) },
 		fetcher
 	);
 }

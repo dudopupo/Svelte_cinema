@@ -10,7 +10,8 @@
 	let { data }: { data: PageData } = $props();
 
 	async function handleSave(payload: UpdateProfilePayload): Promise<void> {
-		await updateProfile(payload);
+		if (!data.user) return;
+		await updateProfile(payload, data.user.phone);
 		await invalidateAll();
 	}
 
