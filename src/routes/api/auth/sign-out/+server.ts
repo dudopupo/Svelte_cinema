@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { SESSION_COOKIE } from '$lib/server/backend';
-import { forgetSessionProfile } from '$lib/server/session';
+import { forgetSessionProfile, SESSION_COOKIE } from '$lib/modules/Auth/index.server';
 
 // У старого бэкенда нет endpoint выхода: JWT без срока действия отзывается
 // только на клиенте — удалением cookie сессии.

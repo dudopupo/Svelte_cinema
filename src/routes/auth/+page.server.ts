@@ -1,14 +1,6 @@
-import { redirect } from '@sveltejs/kit';
-import { resolve } from '$app/paths';
-import { safeRedirectPath } from '$lib/utils/auth';
+import { loadAuthPage } from '$lib/modules/Auth/index.server';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, url }) => {
-	const redirectTo = safeRedirectPath(url.searchParams.get('redirectTo'), resolve('/'));
-
-	if (locals.user) {
-		throw redirect(307, redirectTo);
-	}
-
-	return { redirectTo };
+export const load: PageServerLoad = ({ url, locals }) => {
+	return loadAuthPage(url, locals.user);
 };

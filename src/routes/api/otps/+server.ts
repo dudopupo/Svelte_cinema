@@ -1,6 +1,6 @@
 import { dev } from '$app/environment';
 import { error } from '@sveltejs/kit';
-import { backendUrl } from '$lib/server/backend';
+import { backendUrl } from '$lib/common/server/backend';
 
 /** Dev-only convenience page: shows the OTP codes the backend generated. */
 export async function GET({ fetch }) {

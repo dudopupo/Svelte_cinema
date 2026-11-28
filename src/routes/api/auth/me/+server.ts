@@ -1,8 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { ProfileResponse, UpdateProfilePayload } from '$lib/api/types';
-import { backendFetch, SESSION_COOKIE } from '$lib/server/backend';
-import { forgetSessionProfile, getSessionProfile } from '$lib/server/session';
+import {
+	forgetSessionProfile,
+	getSessionProfile,
+	SESSION_COOKIE
+} from '$lib/modules/Auth/index.server';
+import { updateUserProfile } from '$lib/modules/Profile/index.server';
+import type { UpdateProfilePayload } from '$lib/modules/Profile';
 
 const PROFILE_FIELDS = ['firstname', 'middlename', 'lastname', 'email', 'city'] as const;
 
@@ -48,12 +52,7 @@ export const PATCH: RequestHandler = async ({ request, cookies, locals }) => {
 	}
 
 	try {
-		// Старый бэкенд обновляет профиль вложенным объектом: { profile: {...}, phone }.
-		const result = await backendFetch<ProfileResponse>('/users/profile', {
-			method: 'PATCH',
-			token,
-			body: { profile, phone: session.user.phone }
-		});
+		const result = await updateUserProfile(token, profile, session.user);
 
 		if (!result.ok || !result.data?.success) {
 			return json(

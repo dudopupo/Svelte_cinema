@@ -177,7 +177,7 @@ Progress-Scrubber, Toast, Typography, Icon Wrapper.
 
 ### 6.1. Реальный API (проксируется)
 
-Базовый хост: `https://juniorsbootcamp.ru`; префикс `/api/v1` добавляет `backendUrl` из `src/lib/server/backend.ts`. Заголовок `x-application: web`. Авторизация — JWT (`Authorization: Bearer <token>`); приложение хранит его в httpOnly-cookie `session_token`.
+Базовый хост: `https://juniorsbootcamp.ru`; префикс `/api/v1` добавляет `backendUrl` из `src/lib/common/server/backend.ts`. Заголовок `x-application: web`. Авторизация — JWT (`Authorization: Bearer <token>`); приложение хранит его в httpOnly-cookie `session_token`.
 
 | Метод | Путь             | Назначение                                               |
 | ----- | ---------------- | -------------------------------------------------------- |
@@ -209,12 +209,12 @@ Progress-Scrubber, Toast, Typography, Icon Wrapper.
 - Оплата принимает сеанс как `{ date, time }` (без `hall`) — прокси отбрасывает `hall`.
 - Отмена заказа **не освобождает места** (поведение эталона).
 - В билетах нет названия зала (`seance: { date, time }`) — карточка билета скрывает строку «Зал», когда его нет.
-- Постеры/фото — относительные `/static/images/...`, резолвятся на `https://juniorsbootcamp.ru/api/...` (`$lib/api/assets.ts`).
+- Постеры/фото — относительные `/static/images/...`, резолвятся на `https://juniorsbootcamp.ru/api/...` (`$lib/modules/Films/api/assets.ts`).
 
 ### 6.3. Прокси
 
 - Реальный API — только через серверный прокси: `src/routes/api/backend/[...path]/+server.ts` (общий) и тонкие хэндлеры `src/routes/api/auth/*` и `src/routes/api/cinema/*`.
-- Слой `$lib/api` инкапсулирует все сетевые вызовы; компоненты работают через него.
+- Сетевые вызовы инкапсулированы в модулях (`api/` внутри модуля); наружу модуль отдаёт только `index.ts` / `index.server.ts`.
 
 ---
 
@@ -361,17 +361,22 @@ interface CinemaOrdersResponse extends BaseResponse {
 
 ### 8.1. Структура
 
+Структура следует FEOD (`feod.profile.md`): `routes` — слой app, домен живёт в
+модулях с публичным API (`index.ts` / `index.server.ts`).
+
 ```
 src/
-  routes/
+  routes/                      # app: роутер, layout, HTTP-адаптеры
     layout.css                 # Tailwind entry: токены (CSS vars) + @theme
     +layout.svelte / +layout.server.ts
+    +error.svelte
     +page.svelte / +page.server.ts          # каталог
     film/[id]/+page.svelte / +page.server.ts
-    buy/+page.svelte                        # шаги бронирования
-    auth/+page.svelte
+    buy/+page.svelte / +page.server.ts      # шаги бронирования
+    auth/+page.svelte / +page.server.ts
     tickets/+page.svelte / +page.server.ts
     profile/+page.svelte / +page.server.ts
+    _components/layout/        # SiteHeader, MobileHeader, TabBar
     api/
       backend/[...path]/+server.ts          # прокси реального API
       auth/{otp,sign-in,sign-out,me}/+server.ts
@@ -383,24 +388,23 @@ src/
       cinema/orders/cancel/+server.ts
   hooks.server.ts              # paraglide + сессия → locals.user
   hooks.ts                     # paraglide reroute
+  app.d.ts                     # глобальные типы Locals / PageData / PageState
   lib/
-    api/
-      client.ts                # типизированный fetch + обработка { success, reason }
-      types.ts                 # DTO/модели API
-      cinema.ts                # вызовы /api/cinema/*
-      account.ts               # auth/profile
-    server/
-      backend.ts               # прокси реального API, базовый URL /api/v1
-      session.ts               # профиль сессии (GET /users/session)
-      guards.ts                # guard авторизации
-    components/
-      ui/                      # shadcn-svelte + самописные примитивы
-      cinema/                  # фичевые: FilmCard, FilmGrid, Header, TabBar,
-                               #   ScheduleSelector, SeatMap, BookingSteps, TicketCard…
-    stores/
-      booking.svelte.ts        # runes-стейт бронирования
-      theme.svelte.ts          # тема
-    utils/                     # cn, formatDate, formatGenres, money
+    pages/
+      error-page.svelte        # общая страница ошибки (404 / generic)
+    modules/
+      Auth/                    # OTP, вход, сессия, guard
+        api/ components/ pages/ server/ utils/ types.ts
+        index.ts / index.server.ts
+      Profile/                 # профиль и форма редактирования
+      Films/                   # каталог, карточка фильма, расписание
+      Booking/                 # шаги бронирования, store, оплата
+      Tickets/                 # заказы и билеты
+      Ui/                      # shadcn-svelte, Logo, ThemeToggle, тема
+    common/
+      api/client.ts            # типизированный fetch + обработка { success, reason }
+      server/backend.ts        # прокси реального API, базовый URL /api/v1
+      format/ validation/ url/ cn.ts
     paraglide/                 # сгенерировано
 messages/
   ru.json / en.json            # исходники Paraglide (вне src)
@@ -408,18 +412,18 @@ messages/
 
 ### 8.2. Слои
 
-- **UI** (`components/ui`, `components/cinema`) — презентация, без сетевой логики.
-- **Feature/route** — SvelteKit `load` + runes, связывают данные и UI.
-- **API-client** (`$lib/api`) — единственная точка сетевых вызовов, типы ответов.
-- **Server** (`routes/api`, `lib/server`) — прокси реального API и мок cinema.
-- Границы: компоненты не знают, мок это или реальный бэкенд — работают через `$lib/api`.
+- **app** (`src/routes`) — SvelteKit-роутер, layout, тонкие `+page.svelte` / `+page.server.ts` и HTTP-адаптеры.
+- **pages** (`src/lib/pages`, `modules/*/pages`) — тонкие страницы: собирают доменные компоненты.
+- **modules** (`src/lib/modules/*`) — бизнес-логика, API, store, типы и UI фичи; публичный API только через `index.ts` / `index.server.ts`.
+- **common** (`src/lib/common`) — небольшие переиспользуемые сущности: API-клиент, backend, форматирование, валидация, `cn`.
+- Границы: модули не импортируют внутренности друг друга; страницы и app работают только через публичные API модулей.
 
 ### 8.3. Данные и состояние
 
 - SSR-загрузка каталога/фильма/расписания через `+page.server.ts` (`load`) → быстрый первый рендер.
 - Авторизация: `hooks.server.ts` читает `session_token`, тянет профиль → `locals.user`; защищённые роуты проверяют `locals.user`.
-- Бронирование: `booking.svelte.ts` (runes) хранит выбранный фильм/сеанс/места/контакты; шаг — в URL (`?step=`), чтобы работали back/refresh.
-- Тема: `theme.svelte.ts` + `data-theme` на `<html>`, persist в `localStorage`.
+- Бронирование: `modules/Booking/store/booking.svelte.ts` (runes) хранит выбранный фильм/сеанс/места/контакты; шаг — в URL (`?step=`), чтобы работали back/refresh.
+- Тема: `modules/Ui/theme.svelte.ts` + `data-theme` на `<html>`, persist в `localStorage`.
 
 ---
 

@@ -70,6 +70,7 @@
 		"srcRoot": "src",
 		"aliasPrefix": "$lib",
 		"aliasRoot": "src/lib",
+		"modulePages": true,
 		"layerDirs": {
 			"app": "routes",
 			"pages": "lib/pages",

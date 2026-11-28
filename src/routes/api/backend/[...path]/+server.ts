@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { backendFetch, SESSION_COOKIE } from '$lib/server/backend';
+import { backendFetch, SESSION_COOKIE } from '$lib/common/server/backend';
 
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 

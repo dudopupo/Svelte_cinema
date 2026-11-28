@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { backendFetch, SESSION_COOKIE } from '$lib/server/backend';
+import { SESSION_COOKIE } from '$lib/modules/Auth/index.server';
+import { cancelOrder } from '$lib/modules/Tickets/index.server';
 
 export async function PUT({ request, cookies }) {
 	const token = cookies.get(SESSION_COOKIE);
@@ -18,14 +19,7 @@ export async function PUT({ request, cookies }) {
 	}
 
 	try {
-		const result = await backendFetch<{ success?: boolean; reason?: string }>(
-			'/cinema/orders/cancel',
-			{
-				method: 'PUT',
-				token,
-				body: { orderId: payload.orderId }
-			}
-		);
+		const result = await cancelOrder(token, payload.orderId);
 		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
 			status: result.status
 		});

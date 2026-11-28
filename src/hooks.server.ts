@@ -2,8 +2,8 @@ import type { Handle } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import { SESSION_COOKIE } from '$lib/server/backend';
-import { getSessionProfile } from '$lib/server/session';
+import { SESSION_COOKIE } from '$lib/common/server/backend';
+import { getSessionProfile } from '$lib/modules/Auth/index.server';
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) => {

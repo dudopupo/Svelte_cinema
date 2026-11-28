@@ -1,11 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { backendFetch } from '$lib/server/backend';
+import { fetchFilm } from '$lib/modules/Films/index.server';
 
 export async function GET({ params }) {
 	try {
-		const result = await backendFetch<{ success?: boolean; reason?: string }>(
-			`/cinema/film/${encodeURIComponent(params.filmId)}`
-		);
+		const result = await fetchFilm(params.filmId);
 		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
 			status: result.status
 		});

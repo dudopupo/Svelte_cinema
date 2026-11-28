@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import type { CreateCinemaPaymentPayload } from '$lib/api/types';
-import { backendFetch } from '$lib/server/backend';
+import { payForBooking } from '$lib/modules/Booking/index.server';
+import type { CreateCinemaPaymentPayload } from '$lib/modules/Booking';
 
 export async function POST({ request }) {
 	let payload: CreateCinemaPaymentPayload;
@@ -11,14 +11,8 @@ export async function POST({ request }) {
 		return json({ success: false, reason: 'Некорректный запрос' }, { status: 400 });
 	}
 
-	// Старый бэкенд принимает сеанс только как { date, time } — поле hall отбрасываем.
-	const seance = payload?.seance ? { date: payload.seance.date, time: payload.seance.time } : {};
-
 	try {
-		const result = await backendFetch<{ success?: boolean; reason?: string }>('/cinema/payment', {
-			method: 'POST',
-			body: { ...payload, seance }
-		});
+		const result = await payForBooking(payload);
 		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
 			status: result.status
 		});

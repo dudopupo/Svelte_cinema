@@ -1,4 +1,6 @@
-import type { CinemaOrder, Film, FilmHall, FilmSchedule, User } from '$lib/api/types';
+import type { User } from '$lib/modules/Auth';
+import type { Film, FilmHall, FilmSchedule } from '$lib/modules/Films';
+import type { CinemaOrder } from '$lib/modules/Tickets';
 
 export const sampleUser: User = {
 	_id: 'user-1',

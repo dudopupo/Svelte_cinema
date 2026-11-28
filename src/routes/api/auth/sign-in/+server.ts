@@ -1,13 +1,13 @@
 import { dev } from '$app/environment';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import type { SignInResponse, User } from '$lib/api/types';
 import {
-	backendFetch,
 	extractSessionToken,
 	SESSION_COOKIE,
-	SESSION_MAX_AGE
-} from '$lib/server/backend';
+	SESSION_MAX_AGE,
+	signInUser
+} from '$lib/modules/Auth/index.server';
+import type { User } from '$lib/modules/Auth';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
 	let payload: { phone?: string; code?: string | number };
@@ -26,11 +26,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 	}
 
 	try {
-		const result = await backendFetch<SignInResponse>('/users/signin', {
-			method: 'POST',
-			body: { phone, code }
-		});
-
+		const result = await signInUser(phone, code);
 		const token = result.data?.token ?? extractSessionToken(result.headers);
 		const user: User | undefined = result.data?.user;
 

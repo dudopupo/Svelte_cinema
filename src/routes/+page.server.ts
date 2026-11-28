@@ -1,13 +1,12 @@
-import { getFilms } from '$lib/api/cinema';
+import { loadCatalogPage } from '$lib/modules/Films/index.server';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, setHeaders }) => {
-	try {
-		const response = await getFilms(fetch);
+	const data = await loadCatalogPage(fetch);
+
+	if (!data.loadFailed) {
 		setHeaders({ 'cache-control': 'public, max-age=60' });
-		return { films: response.films, loadFailed: false };
-	} catch (error) {
-		console.error('[catalog] failed to load films', error);
-		return { films: [], loadFailed: true };
 	}
+
+	return data;
 };

@@ -6,26 +6,26 @@ feod-profile: 1
 
 > Overrides the defaults of the feod skill. To change it, run the skill's init flow again.
 
-| Parameter                           | Value                                |
-| ----------------------------------- | ------------------------------------ |
-| modification                        | base                                 |
-| multiapp                            | no                                   |
-| framework                           | sveltekit                            |
-| srcRoot / alias                     | src / $lib                           |
-| layers                              | app, pages, modules, common, globals |
-| pages                               | keep                                 |
-| modulePages                         | yes                                  |
-| fileBasedRouting                    | yes                                  |
-| privatePageModules (`pages/_name/`) | allow                                |
-| common.allowIndex                   | false                                |
-| modules.allowDeepImports            | false                                |
-| singleFileModules                   | no                                   |
-| transitModules                      | none                                 |
-| uiKit                               | separate module                      |
-| layouts                             | app only                             |
-| ioc                                 | required for cross-module links      |
-| ddd                                 | no                                   |
-| lint                                | eslint (wired: later)                |
+| Parameter                           | Value                                   |
+| ----------------------------------- | --------------------------------------- |
+| modification                        | base                                    |
+| multiapp                            | no                                      |
+| framework                           | sveltekit                               |
+| srcRoot / alias                     | src / $lib                              |
+| layers                              | routes, pages, modules, common, globals |
+| pages                               | keep                                    |
+| modulePages                         | yes                                     |
+| fileBasedRouting                    | yes                                     |
+| privatePageModules (`pages/_name/`) | allow                                   |
+| common.allowIndex                   | false                                   |
+| modules.allowDeepImports            | false                                   |
+| singleFileModules                   | no                                      |
+| transitModules                      | none                                    |
+| uiKit                               | separate module                         |
+| layouts                             | app only                                |
+| ioc                                 | required for cross-module links         |
+| ddd                                 | no                                      |
+| lint                                | eslint (wired: later)                   |
 
 ## Project notes
 

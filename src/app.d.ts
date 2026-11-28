@@ -1,5 +1,5 @@
-import type { User } from '$lib/api/types';
-import type { BookingStep } from '$lib/utils/booking';
+import type { User } from '$lib/modules/Auth';
+import type { BookingStep } from '$lib/modules/Booking';
 
 declare global {
 	namespace App {
