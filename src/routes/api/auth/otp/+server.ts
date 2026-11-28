@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	try {
 		const result = await backendFetch<{ success?: boolean; reason?: string; retryDelay?: number }>(
-			'/otps/otp',
+			'/auth/otp',
 			{ method: 'POST', body: { phone } }
 		);
 

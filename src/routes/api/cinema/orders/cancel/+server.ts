@@ -1,10 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { cancelOrder, MockCinemaError } from '$lib/server/mock-cinema/store';
+import { backendFetch, SESSION_COOKIE } from '$lib/server/backend';
 
-export async function PUT({ request, locals }) {
-	if (!locals.user?.phone) {
-		return json({ success: false, reason: 'Необходима авторизация' }, { status: 401 });
-	}
+export async function PUT({ request, cookies }) {
+	const token = cookies.get(SESSION_COOKIE);
+	if (!token) return json({ success: false, reason: 'Необходима авторизация' }, { status: 401 });
 
 	let payload: { orderId?: string };
 
@@ -19,14 +18,19 @@ export async function PUT({ request, locals }) {
 	}
 
 	try {
-		cancelOrder(payload.orderId, locals.user.phone);
-		return json({ success: true });
+		const result = await backendFetch<{ success?: boolean; reason?: string }>(
+			'/cinema/orders/cancel',
+			{
+				method: 'PUT',
+				token,
+				body: { orderId: payload.orderId }
+			}
+		);
+		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
+			status: result.status
+		});
 	} catch (error) {
-		if (error instanceof MockCinemaError) {
-			return json({ success: false, reason: error.message }, { status: error.status });
-		}
-
-		console.error('[cinema mock] cancel failed', error);
-		return json({ success: false, reason: 'Не удалось отменить заказ' }, { status: 500 });
+		console.error('[cinema] cancel failed', error);
+		return json({ success: false, reason: 'Сервис недоступен' }, { status: 502 });
 	}
 }

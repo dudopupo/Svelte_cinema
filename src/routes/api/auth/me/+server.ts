@@ -33,16 +33,26 @@ export const PATCH: RequestHandler = async ({ request, cookies, locals }) => {
 		return json({ success: false, reason: 'Некорректный запрос' }, { status: 400 });
 	}
 
-	const payload: UpdateProfilePayload = {};
+	const session = await getSessionProfile(token);
+	if (session.unauthorized) {
+		cookies.delete(SESSION_COOKIE, { path: '/' });
+		return json({ success: false, reason: 'Не авторизован' }, { status: 401 });
+	}
+	if (!session.user) {
+		return json({ success: false, reason: 'Не удалось загрузить профиль' }, { status: 502 });
+	}
+
+	const profile: UpdateProfilePayload = {};
 	for (const field of PROFILE_FIELDS) {
-		if (typeof body?.[field] === 'string') payload[field] = body[field]!.trim();
+		if (typeof body?.[field] === 'string') profile[field] = body[field]!.trim();
 	}
 
 	try {
+		// Старый бэкенд обновляет профиль вложенным объектом: { profile: {...}, phone }.
 		const result = await backendFetch<ProfileResponse>('/users/profile', {
 			method: 'PATCH',
 			token,
-			body: payload
+			body: { profile, phone: session.user.phone }
 		});
 
 		if (!result.ok || !result.data?.success) {

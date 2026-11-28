@@ -1,9 +1,16 @@
 import { json } from '@sveltejs/kit';
-import { FILMS } from '$lib/server/mock-cinema/seed';
+import { backendFetch } from '$lib/server/backend';
 
-export function GET({ params }) {
-	const film = FILMS.find((item) => item.id === params.filmId);
-	if (!film) return json({ success: false, reason: 'Фильм не найден' }, { status: 400 });
-
-	return json({ success: true, film });
+export async function GET({ params }) {
+	try {
+		const result = await backendFetch<{ success?: boolean; reason?: string }>(
+			`/cinema/film/${encodeURIComponent(params.filmId)}`
+		);
+		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
+			status: result.status
+		});
+	} catch (error) {
+		console.error('[cinema] film failed', error);
+		return json({ success: false, reason: 'Сервис недоступен' }, { status: 502 });
+	}
 }

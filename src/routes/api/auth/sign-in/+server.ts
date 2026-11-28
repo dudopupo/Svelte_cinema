@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 	}
 
 	try {
-		const result = await backendFetch<SignInResponse>('/auth/sign-in', {
+		const result = await backendFetch<SignInResponse>('/users/signin', {
 			method: 'POST',
 			body: { phone, code }
 		});

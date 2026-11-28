@@ -7,7 +7,7 @@ const BACKEND_URL = (env.BACKEND_URL || 'https://juniorsbootcamp.ru').replace(/\
 
 export function backendUrl(path: string): string {
 	const normalized = path.startsWith('/') ? path : `/${path}`;
-	return `${BACKEND_URL}/api${normalized}`;
+	return `${BACKEND_URL}/api/v1${normalized}`;
 }
 
 export interface BackendFetchOptions {

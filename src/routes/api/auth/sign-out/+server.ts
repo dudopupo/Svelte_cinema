@@ -1,20 +1,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { backendFetch, SESSION_COOKIE } from '$lib/server/backend';
+import { SESSION_COOKIE } from '$lib/server/backend';
 import { forgetSessionProfile } from '$lib/server/session';
 
+// У старого бэкенда нет endpoint выхода: JWT без срока действия отзывается
+// только на клиенте — удалением cookie сессии.
 export const POST: RequestHandler = async ({ cookies }) => {
 	const token = cookies.get(SESSION_COOKIE);
 
-	if (token) {
-		try {
-			await backendFetch('/auth/sign-out', { method: 'POST', token });
-		} catch (error) {
-			console.warn('[auth] backend sign-out failed', error);
-		} finally {
-			forgetSessionProfile(token);
-		}
-	}
+	if (token) forgetSessionProfile(token);
 
 	cookies.delete(SESSION_COOKIE, { path: '/' });
 

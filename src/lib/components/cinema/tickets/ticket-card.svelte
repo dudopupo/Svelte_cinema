@@ -69,10 +69,12 @@
 		<p class="text-body-sm">{dateTime}</p>
 	</div>
 
-	<div class="flex flex-col">
-		<p class="text-caption text-muted-foreground">{m['ticket.hall']()}</p>
-		<p class="text-body-sm">{hall}</p>
-	</div>
+	{#if firstTicket?.seance.hall}
+		<div class="flex flex-col">
+			<p class="text-caption text-muted-foreground">{m['ticket.hall']()}</p>
+			<p class="text-body-sm">{hall}</p>
+		</div>
+	{/if}
 
 	<div class="flex flex-col">
 		<p class="text-caption text-muted-foreground">{m['ticket.seat']()}</p>

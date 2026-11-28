@@ -1,11 +1,16 @@
 import { json } from '@sveltejs/kit';
-import { buildSchedule, FILMS } from '$lib/server/mock-cinema/seed';
-import { getPaidSeats } from '$lib/server/mock-cinema/store';
+import { backendFetch } from '$lib/server/backend';
 
-export function GET({ params }) {
-	const film = FILMS.find((item) => item.id === params.filmId);
-	if (!film) return json({ success: false, reason: 'Фильм не найден' }, { status: 400 });
-
-	const schedules = buildSchedule(film.id, getPaidSeats(film.id));
-	return json({ success: true, schedules });
+export async function GET({ params }) {
+	try {
+		const result = await backendFetch<{ success?: boolean; reason?: string }>(
+			`/cinema/film/${encodeURIComponent(params.filmId)}/schedule`
+		);
+		return json(result.data ?? { success: false, reason: 'Пустой ответ сервера' }, {
+			status: result.status
+		});
+	} catch (error) {
+		console.error('[cinema] schedule failed', error);
+		return json({ success: false, reason: 'Сервис недоступен' }, { status: 502 });
+	}
 }

@@ -19,7 +19,7 @@ export async function getSessionProfile(token: string): Promise<SessionProfileRe
 	if (cached && cached.expires > Date.now()) return { user: cached.user, unauthorized: false };
 
 	try {
-		const result = await backendFetch<{ success?: boolean; user?: User }>('/users/profile', {
+		const result = await backendFetch<{ success?: boolean; user?: User }>('/users/session', {
 			token
 		});
 
