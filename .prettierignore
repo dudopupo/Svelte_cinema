@@ -12,4 +12,3 @@ bun.lockb
 /src/lib/paraglide
 /.svelte-kit
 /build
-/storybook-static
